@@ -1,0 +1,120 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String        @id @default(cuid())
+  username     String        @unique
+  displayName  String
+  role         String        @default("SPECIFIER") // ADMIN | SPECIFIER
+  email        String?
+  phone        String?
+  passwordHash String
+  isActive     Boolean       @default(true)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  createdProjects Project[]     @relation("CreatedBy")
+  activities      ActivityLog[]
+  attachments     Attachment[]
+}
+
+model Project {
+  id                 String   @id @default(cuid())
+  projectCode        String   @unique
+  reportedDate       DateTime @default(now())
+  projectName        String
+  projectDescription String?
+  ownerName          String?
+  siteLocation       String?
+  installYear        String?
+
+  specifierNames     String
+  quoterName         String?
+
+  architectCompany   String?
+  architectContact   String?
+  contractorInquiry  String?
+  contractorWon      String?
+  competitors        String?
+
+  status             String   @default("SPEC_IN") // SPEC_IN | BIDDING | QUOTING | WON | LOST | ON_HOLD
+  estimatedValue     Float?
+  notes              String?
+
+  createdById        String?
+  createdBy          User?    @relation("CreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  specItems          SpecItem[]
+  attachments        Attachment[]
+  activities         ActivityLog[]
+
+  @@index([status])
+  @@index([reportedDate])
+}
+
+model SpecItem {
+  id             String   @id @default(cuid())
+  projectId      String
+  project        Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  modelName      String
+  application    String?
+  materialFinish String?
+  thickness      String?
+  quantity       Float?
+  unit           String   @default("ตร.ม.")
+  quantityText   String?
+  specPrice      Float?
+  specPriceText  String?
+  notes          String?
+  sortOrder      Int      @default(0)
+  createdAt      DateTime @default(now())
+
+  @@index([projectId])
+  @@index([modelName])
+}
+
+model Attachment {
+  id           String   @id @default(cuid())
+  projectId    String
+  project      Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  kind         String   // DRIVE_LINK | UPLOADED_FILE
+  title        String
+  category     String   @default("OTHER") // DRAWING | QUOTATION | PHOTO | SPEC_SHEET | DRIVE_FOLDER | OTHER
+  url          String?
+  storedName   String?
+  originalName String?
+  mimeType     String?
+  fileSize     Int?
+  fileData     Bytes?
+
+  uploadedById String?
+  uploadedBy   User?    @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+  createdAt    DateTime @default(now())
+
+  @@index([projectId])
+}
+
+model ActivityLog {
+  id         String   @id @default(cuid())
+  projectId  String
+  project    Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  action     String   // CREATED | UPDATED | STATUS_CHANGED | NOTE | ATTACHMENT_ADDED | IMPORTED
+  message    String
+  authorName String
+  userId     String?
+  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  createdAt  DateTime @default(now())
+
+  @@index([projectId])
+}

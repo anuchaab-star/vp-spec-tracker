@@ -1,0 +1,14 @@
+services:
+  spec-tracker:
+    build: .
+    container_name: vp-spec-tracker
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - DATABASE_URL=file:/app/data/spec-tracker.db
+      - JWT_SECRET=${JWT_SECRET:-change-me-to-a-strong-secret-key}
+      - UPLOAD_DIR=/app/uploads
+    volumes:
+      - ./docker-data/db:/app/data
+      - ./docker-data/uploads:/app/uploads
